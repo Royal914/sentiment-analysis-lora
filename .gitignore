@@ -1,0 +1,29 @@
+
+# Python temporary files
+__pycache__/
+*.py[cod]
+
+# Jupyter Notebook temporary files
+.ipynb_checkpoints/
+
+# Cache files
+.cache/
+huggingface_cache/
+
+# Training checkpoints and outputs
+final_lora_training/
+sentiment_full_finetuned/
+sentiment_lora_results/
+sentiment_full_results/
+
+# Log files
+*.log
+
+# Environment and secrets
+.env
+venv/
+.venv/
+
+# Operating system files
+.DS_Store
+Thumbs.db
