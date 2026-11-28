@@ -1,3 +1,60 @@
+# Efficient Sentiment Analysis using LoRA
+
+An NLP project that uses **DistilBERT and Low-Rank Adaptation (LoRA)** for binary sentiment classification on the IMDb movie review dataset.
+
+The project explores parameter-efficient fine-tuning and compares three approaches:
+
+- Original LoRA fine-tuning
+- Full model fine-tuning
+- Hyperparameter-tuned LoRA fine-tuning
+
+## Key Results
+
+| Metric | Tuned LoRA |
+|---|---:|
+| Accuracy | **88.42%** |
+| Precision | 87.42% |
+| Recall | 89.82% |
+| F1 Score | **88.60%** |
+| Adapter Size | 4.51 MB |
+
+The trained LoRA adapter is approximately 98.2% smaller than the previously measured full fine-tuned model weights.
+
+## Technologies Used
+
+- Python
+- PyTorch
+- Hugging Face Transformers
+- Hugging Face PEFT
+- DistilBERT
+- IMDb Dataset
+- Google Colab
+- Gradio
+
+## Dataset
+
+The project uses the [IMDb Movie Reviews Dataset](https://huggingface.co/datasets/stanfordnlp/imdb), containing positive and negative movie reviews.
+
+A sampled subset was used:
+- Training: 4,500 reviews
+- Validation: 500 reviews
+- Testing: 5,000 reviews
+
+## Project Report
+
+For the complete methodology, experiments, model comparison, and limitations, see [PROJECT_REPORT.md](PROJECT_REPORT.md).
+
+## Notebook
+
+The complete training and evaluation workflow is available in [sentiment_analysis_lora.ipynb](sentiment_analysis_lora.ipynb).
+
+## Trained Adapter
+
+The trained LoRA adapter and its model card are available in the [`sentiment_lora_adapter`](sentiment_lora_adapter/) folder.
+
+The adapter requires the original DistilBERT base model for inference.
+
+
 ## Final Results
 
 The tuned LoRA model was evaluated on a held-out test set of 5,000 IMDb movie reviews.
