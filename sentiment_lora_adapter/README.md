@@ -1,206 +1,267 @@
 ---
 base_model: distilbert/distilbert-base-uncased
 library_name: peft
+pipeline_tag: text-classification
 tags:
-- base_model:adapter:distilbert/distilbert-base-uncased
-- lora
-- transformers
+  - sentiment-analysis
+  - text-classification
+  - lora
+  - peft
+  - distilbert
+  - imdb
 ---
 
-# Model Card for Model ID
+# Efficient Sentiment Analysis using LoRA
 
-<!-- Provide a quick summary of what the model is/does. -->
+A binary sentiment classification model fine-tuned from DistilBERT using Low-Rank Adaptation (LoRA) and the IMDb movie review dataset.
 
-
+This model predicts whether a movie review expresses **positive** or **negative** sentiment. It uses parameter-efficient fine-tuning to achieve competitive classification performance while keeping the trained adapter small.
 
 ## Model Details
 
 ### Model Description
 
-<!-- Provide a longer summary of what this model is. -->
+- **Developed by:** Project author
+- **Model type:** DistilBERT with LoRA adapters
+- **Task:** Binary sentiment classification
+- **Language:** English
+- **Base model:** `distilbert/distilbert-base-uncased`
+- **Fine-tuning method:** LoRA (Low-Rank Adaptation)
+- **Framework:** Hugging Face Transformers and PEFT
+- **Dataset:** IMDb movie reviews
+- **Number of labels:** 2
+- **Labels:** NEGATIVE (0), POSITIVE (1)
 
+### Model Architecture
 
+The model uses DistilBERT as its base architecture, with LoRA applied to the attention projection layers:
 
-- **Developed by:** [More Information Needed]
-- **Funded by [optional]:** [More Information Needed]
-- **Shared by [optional]:** [More Information Needed]
-- **Model type:** [More Information Needed]
-- **Language(s) (NLP):** [More Information Needed]
-- **License:** [More Information Needed]
-- **Finetuned from model [optional]:** [More Information Needed]
+- Target modules: `q_lin`, `v_lin`
+- LoRA rank (r): 32
+- LoRA alpha: 64
+- LoRA dropout: 0.1
+- Modules to save: `pre_classifier`, `classifier`
 
-### Model Sources [optional]
+The classification head is trained alongside the LoRA adapter.
 
-<!-- Provide the basic links for the model. -->
-
-- **Repository:** [More Information Needed]
-- **Paper [optional]:** [More Information Needed]
-- **Demo [optional]:** [More Information Needed]
-
-## Uses
-
-<!-- Address questions around how the model is intended to be used, including the foreseeable users of the model and those affected by the model. -->
+## Intended Uses
 
 ### Direct Use
 
-<!-- This section is for the model use without fine-tuning or plugging into a larger ecosystem/app. -->
+The model can classify English movie reviews and similar text into positive or negative sentiment categories.
 
-[More Information Needed]
+### Downstream Use
 
-### Downstream Use [optional]
-
-<!-- This section is for the model use when fine-tuned for a task, or when plugged into a larger ecosystem/app -->
-
-[More Information Needed]
+It can be integrated into:
+- Movie review sentiment analysis applications.
+- Text classification demonstrations.
+- Educational NLP projects.
+- Sentiment analysis interfaces built with Gradio.
 
 ### Out-of-Scope Use
 
-<!-- This section addresses misuse, malicious use, and uses that the model will not work well for. -->
-
-[More Information Needed]
+This model is not intended for:
+- Medical, legal, or financial decision-making.
+- Detecting emotions beyond positive and negative sentiment.
+- Reliable sentiment classification in languages other than English.
+- Making decisions about individuals based on their opinions.
 
 ## Bias, Risks, and Limitations
 
-<!-- This section is meant to convey both technical and sociotechnical limitations. -->
-
-[More Information Needed]
+- The model was trained on IMDb movie reviews and may not generalize equally well to other text domains.
+- It may struggle with sarcasm, irony, mixed sentiment, and ambiguous language.
+- Its predictions may reflect biases present in the training dataset.
+- It performs binary classification and cannot represent the full range of human emotions.
+- Performance may vary on short texts, social media posts, and languages other than English.
 
 ### Recommendations
 
-<!-- This section is meant to convey recommendations with respect to the bias, risk, and technical limitations. -->
+Use the model as an experimental NLP tool. Review predictions in context and avoid treating confidence scores as guarantees of correctness.
 
-Users (both direct and downstream) should be made aware of the risks, biases and limitations of the model. More information needed for further recommendations.
+## How to Get Started
 
-## How to Get Started with the Model
+Install the required libraries:
 
-Use the code below to get started with the model.
+```bash
+pip install torch transformers peft
+```
 
-[More Information Needed]
+Load the base model and adapter:
+
+```python
+import torch
+from transformers import (
+    AutoTokenizer,
+    AutoModelForSequenceClassification
+)
+from peft import PeftModel
+
+BASE_MODEL = "distilbert/distilbert-base-uncased"
+
+ADAPTER_PATH = "./sentiment_lora_adapter"
+
+tokenizer = AutoTokenizer.from_pretrained(ADAPTER_PATH)
+
+base_model = AutoModelForSequenceClassification.from_pretrained(
+    BASE_MODEL,
+    num_labels=2,
+    id2label={0: "NEGATIVE", 1: "POSITIVE"},
+    label2id={"NEGATIVE": 0, "POSITIVE": 1}
+)
+
+model = PeftModel.from_pretrained(base_model, ADAPTER_PATH)
+model.eval()
+
+text = "This movie was absolutely wonderful and entertaining!"
+
+inputs = tokenizer(
+    text,
+    return_tensors="pt",
+    truncation=True,
+    padding=True,
+    max_length=256
+)
+
+with torch.no_grad():
+    outputs = model(**inputs)
+    probabilities = torch.softmax(outputs.logits, dim=-1)
+    prediction = torch.argmax(probabilities, dim=-1).item()
+
+print("Sentiment:", model.config.id2label[prediction])
+print("Confidence:", round(probabilities[0][prediction].item() * 100, 2), "%")
+```
+
+**Note:** The adapter requires the original DistilBERT base model. The adapter files alone are not a standalone model.
 
 ## Training Details
 
 ### Training Data
 
-<!-- This should link to a Dataset Card, perhaps with a short stub of information on what the training data is all about as well as documentation related to data pre-processing or additional filtering. -->
+The model was trained using the [IMDb Movie Reviews dataset](https://huggingface.co/datasets/stanfordnlp/imdb).
 
-[More Information Needed]
+The dataset contains movie reviews labeled as positive or negative.
 
-### Training Procedure
+Dataset sampling and splitting:
 
-<!-- This relates heavily to the Technical Specifications. Content here should link to that section when it is relevant to the training procedure. -->
+| Dataset | Samples |
+|---|---:|
+| Training | 4,500 |
+| Validation | 500 |
+| Testing | 5,000 |
+| Total | 10,000 |
 
-#### Preprocessing [optional]
+The training and validation sets were sampled from the original IMDb training split. The test set was sampled separately from the original IMDb test split.
 
-[More Information Needed]
+### Preprocessing
 
+- Tokenizer: DistilBERT tokenizer
+- Maximum sequence length: 256
+- Padding: Maximum-length padding
+- Truncation: Enabled
+- Labels: 0 = Negative, 1 = Positive
 
-#### Training Hyperparameters
+### Training Hyperparameters
 
-- **Training regime:** [More Information Needed] <!--fp32, fp16 mixed precision, bf16 mixed precision, bf16 non-mixed precision, fp16 non-mixed precision, fp8 mixed precision -->
+| Hyperparameter | Value |
+|---|---:|
+| Learning rate | 2e-4 |
+| LoRA rank | 32 |
+| LoRA alpha | 64 |
+| LoRA dropout | 0.1 |
+| Batch size | 8 |
+| Number of epochs | 3 |
+| Weight decay | 0.01 |
+| Random seed | 42 |
+| Best checkpoint | Epoch 2 |
 
-#### Speeds, Sizes, Times [optional]
-
-<!-- This section provides information about throughput, start/end time, checkpoint size if relevant, etc. -->
-
-[More Information Needed]
+The best checkpoint was selected using validation F1 score.
 
 ## Evaluation
 
-<!-- This section describes the evaluation protocols and provides the results. -->
+### Testing Data and Metrics
 
-### Testing Data, Factors & Metrics
+Evaluation was performed on 5,000 held-out IMDb test samples.
 
-#### Testing Data
+The following metrics were used:
 
-<!-- This should link to a Dataset Card if possible. -->
+- **Accuracy:** Overall proportion of correct predictions.
+- **Precision:** Proportion of positive predictions that were correct.
+- **Recall:** Proportion of actual positive examples correctly identified.
+- **F1 Score:** Harmonic mean of precision and recall.
+- **Loss:** Cross-entropy evaluation loss.
 
-[More Information Needed]
+### Final Test Results
 
-#### Factors
+| Metric | Result |
+|---|---:|
+| Accuracy | **88.42%** |
+| Precision | **87.42%** |
+| Recall | **89.82%** |
+| F1 Score | **88.60%** |
+| Test Loss | **0.2926** |
 
-<!-- These are the things the evaluation is disaggregating by, e.g., subpopulations or domains. -->
+### Summary
 
-[More Information Needed]
+The tuned LoRA model achieved 88.42% accuracy and an F1 score of 88.60% on the held-out test set.
 
-#### Metrics
+The trained adapter occupies approximately 4.51 MB, making it substantially smaller than storing the complete fine-tuned model weights.
 
-<!-- These are the evaluation metrics being used, ideally with a description of why. -->
+These results demonstrate the usefulness of parameter-efficient fine-tuning for binary sentiment classification.
 
-[More Information Needed]
+## Adapter Size
 
-### Results
+| Component | Size |
+|---|---:|
+| LoRA adapter weights | 4.51 MB |
+| Full fine-tuned model weights (previously measured) | 255.43 MB |
 
-[More Information Needed]
+The adapter weights are approximately 98.2% smaller than the full fine-tuned model weights.
 
-#### Summary
+**Important:** The base DistilBERT model must still be downloaded when loading the adapter. The adapter size is not the total deployment size.
 
-
-
-## Model Examination [optional]
-
-<!-- Relevant interpretability work for the model goes here -->
-
-[More Information Needed]
-
-## Environmental Impact
-
-<!-- Total emissions (in grams of CO2eq) and additional considerations, such as electricity usage, go here. Edit the suggested text below accordingly -->
-
-Carbon emissions can be estimated using the [Machine Learning Impact calculator](https://mlco2.github.io/impact#compute) presented in [Lacoste et al. (2019)](https://arxiv.org/abs/1910.09700).
-
-- **Hardware Type:** [More Information Needed]
-- **Hours used:** [More Information Needed]
-- **Cloud Provider:** [More Information Needed]
-- **Compute Region:** [More Information Needed]
-- **Carbon Emitted:** [More Information Needed]
-
-## Technical Specifications [optional]
-
-### Model Architecture and Objective
-
-[More Information Needed]
+## Technical Specifications
 
 ### Compute Infrastructure
 
-[More Information Needed]
+- **Hardware:** NVIDIA Tesla T4 GPU
+- **Environment:** Google Colab
+- **Training framework:** PyTorch
+- **Model framework:** Hugging Face Transformers
+- **Parameter-efficient fine-tuning:** PEFT
 
-#### Hardware
+### Software Versions
 
-[More Information Needed]
+- Python: 3.13.16
+- PyTorch: 2.14.1+cu130
+- Transformers: 5.22.1
+- PEFT: 0.21.2
+- Datasets: 4.8.5
+- Accelerate: 1.15.0
+- Tokenizers: 0.23.3
 
-#### Software
+## Repository Contents
 
-[More Information Needed]
+The project repository includes:
 
-## Citation [optional]
+- Training and evaluation notebook.
+- Project report.
+- Project documentation.
+- Gradio demo screenshot.
+- Trained LoRA adapter files.
 
-<!-- If there is a paper or blog post introducing the model, the APA and Bibtex information for that should go in this section. -->
+## Acknowledgements
 
-**BibTeX:**
+- [DistilBERT](https://huggingface.co/distilbert/distilbert-base-uncased)
+- [Hugging Face Transformers](https://huggingface.co/docs/transformers)
+- [Hugging Face PEFT](https://huggingface.co/docs/peft)
+- [IMDb Dataset](https://huggingface.co/datasets/stanfordnlp/imdb)
 
-[More Information Needed]
+## License
 
-**APA:**
+The licensing terms of the base model and dataset apply. Check their respective model and dataset cards before redistribution or commercial use.
 
-[More Information Needed]
+## Framework Versions
 
-## Glossary [optional]
-
-<!-- If relevant, include terms and calculations in this section that can help readers understand the model or model card. -->
-
-[More Information Needed]
-
-## More Information [optional]
-
-[More Information Needed]
-
-## Model Card Authors [optional]
-
-[More Information Needed]
-
-## Model Card Contact
-
-[More Information Needed]
-### Framework versions
-
-- PEFT 0.21.2
+- PEFT: 0.21.2
+- Transformers: 5.22.1
+- PyTorch: 2.14.1+cu130
