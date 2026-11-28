@@ -1,0 +1,12 @@
+
+torch==2.14.1
+transformers==5.22.1
+peft==0.21.2
+datasets==4.8.5
+accelerate==1.15.0
+tokenizers==0.23.3
+scikit-learn
+numpy
+pandas
+matplotlib
+gradio==6.31.0
